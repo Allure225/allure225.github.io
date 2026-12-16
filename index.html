@@ -141,6 +141,8 @@ footer .logo{color:var(--creme);font-size:26px}
 .field input{font:inherit;font-size:16px;font-weight:500;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
 .total{display:flex;justify-content:space-between;font-weight:900;font-size:20px}
 .empty{color:var(--soft);text-align:center;padding:30px 0}
+.cartbar{position:fixed;left:16px;right:92px;bottom:22px;z-index:15;min-height:54px;border:0;border-radius:999px;background:var(--ink,#1F1F1F);color:#fff;font:700 15px var(--fb,inherit);display:none;align-items:center;justify-content:center;gap:10px;padding:0 18px;white-space:nowrap;box-shadow:0 10px 26px rgba(0,0,0,.3)}
+.cartbar.on{display:flex}
 .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--noir);color:var(--creme);padding:12px 20px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40;white-space:nowrap}
 .toast.on{opacity:1}
 @media(max-width:760px){
@@ -186,7 +188,7 @@ footer .logo{color:var(--creme);font-size:26px}
 .heart{position:absolute;top:10px;right:10px;width:46px;height:46px;border-radius:50%;border:0;background:#fff;color:#111;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.08);z-index:2}
 .heart svg{width:24px;height:24px}
 .heart[aria-pressed=true] svg{fill:var(--terra);stroke:var(--terra)}
-.nb{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.6);color:#fff;font:600 12px var(--fb);padding:4px 8px;border-radius:4px}
+.nb{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.6);color:#fff;font:600 12px var(--fb);padding:4px 8px;border-radius:4px}
 .labels{position:absolute;left:10px;bottom:10px;display:grid;gap:6px;justify-items:start}
 .labels span{background:#fff;color:#111;font:700 13px var(--fb);padding:5px 10px;border-radius:4px}
 .labels span.promo{background:var(--terra);color:#fff}
@@ -288,6 +290,7 @@ footer .logo{color:var(--creme);font-size:26px}
   <a class="btn b-wa" id="sendCart" href="#" target="_blank" rel="noopener">Envoyer ma commande sur WhatsApp</a>
   <p class="note">Les frais de livraison te seront confirmés sur WhatsApp.</p>
 </div></div></div>
+<button class="cartbar" id="cartBar"><span>🛍️ Voir mon panier (<span id="cbN">0</span>)</span><span>→</span></button>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -412,6 +415,7 @@ function renderGrid(){
 }
 function renderCart(){
   $("count").textContent=panier.reduce((s,l)=>s+l.q,0);
+  $("cbN").textContent=$("count").textContent; $("cartBar").classList.toggle("on",panier.length>0);
   let tot=0;
   $("lines").innerHTML=panier.length?panier.map((l,i)=>{const p=byId(l.id); if(!p) return ""; tot+=(p.prix||0)*l.q;
     return `<div class="line"><div class="mini">${visuel(p)}</div><div><b>${esc(p.nom)}</b><br><small>Taille ${esc(l.t)} · ${F(p.prix)}</small></div>
@@ -451,7 +455,7 @@ document.addEventListener("click",e=>{
   const b=t.closest("#buy"); if(b){ if(!taille){e.preventDefault();$("warn").textContent="Choisis d'abord ta taille.";return}
     b.href=waLink(`Bonjour ${SHOP.nom}, je veux commander :\n• ${courant.nom} (taille ${taille}) : ${F(courant.prix)}\nC'est encore disponible ?${courant.prix==null?" Quel est le prix ?":""}`);return}
   const q=t.closest("[data-q]"); if(q){const l=panier[+q.dataset.q]; l.q+=+q.dataset.d; if(l.q<1) panier.splice(+q.dataset.q,1); save();renderCart();return}
-  if(t.closest("#openCart")){renderCart();$("ovC").classList.add("open");return}
+  if(t.closest("#openCart,#cartBar")){renderCart();$("ovC").classList.add("open");return}
   const sc=t.closest("#sendCart"); if(sc){ if(!panier.length){e.preventDefault();toast("Ton panier est vide");return}
     let tot=0; const lignes=panier.map(l=>{const p=byId(l.id); if(!p) return ""; tot+=(p.prix||0)*l.q; return `• ${l.q} × ${p.nom} (taille ${l.t}) : ${p.prix==null?F(null):F(p.prix*l.q)}`}).filter(Boolean);
     const n=$("cName").value.trim(), w=$("cPlace").value.trim();
