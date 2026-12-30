@@ -127,7 +127,7 @@ footer .logo{color:var(--creme);font-size:26px}
 .sheet .pr{font-size:24px}
 .lab{font-size:13px;font-weight:700;color:var(--soft)}
 .sizes{display:flex;flex-wrap:wrap;gap:8px}
-.sz{min-width:52px;height:48px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;font-weight:700}
+.sz{min-width:52px;padding:0 14px;height:48px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;font-weight:700}
 .warn{color:var(--terra);font-weight:700;font-size:14px;min-height:20px;margin:-6px 0 0}
 .acts{display:grid;gap:10px}
 .note{font-size:13px;color:var(--soft);margin:0}
@@ -318,7 +318,7 @@ const TOUS = [   // un article sans photo ("") est caché du site
   {id:"jogging-different", nouveau:true, nom:"Jogging noir large imprimé « Different »", cat:"Joggings", univ:"Jeune & Tendance", prix:null, tailles:["S", "M", "L", "XL"], photo:"photos/jogging-different.jpg", photos:["photos/look-tshirt-blanc.jpg"]},
   {id:"jean-evase", nouveau:true, nom:"Jean évasé à empiècements daim", cat:"Jeans", univ:"Jeune & Tendance", prix:null, tailles:[], photo:""},
   {id:"veste-noire", top:true, nouveau:true, nom:"Veste cuir grainé col chemise, noire", cat:"Vestes", univ:"Chic & Pro", prix:15000, tailles:["S", "M", "L", "XL"], photo:"photos/veste-noire.jpg", photos:["photos/veste-noire-portee.jpg","photos/veste-noire-face.jpg","photos/look-veste-jean.jpg"]},
-  {id:"veste-teddy", nouveau:true, nom:"Veste teddy brodée, manches blanches", cat:"Vestes", univ:"Jeune & Tendance", prix:16000, tailles:["S", "M", "L", "XL"], photo:"photos/veste-teddy-bordeaux.jpg", photos:["photos/veste-teddy-portee.jpg","photos/veste-teddy-vert.jpg","photos/veste-teddy-broderie.jpg","photos/veste-teddy-col.jpg","photos/veste-teddy-bas.jpg"]},
+  {id:"veste-teddy", nouveau:true, nom:"Varsity Jacket", couleurs:[{n:"Bordeaux",g:0},{n:"Vert olive",g:2},{n:"Bleu marine",g:3}], cat:"Vestes", univ:"Jeune & Tendance", prix:16000, tailles:["S", "M", "L", "XL"], photo:"photos/veste-teddy-bordeaux.jpg", photos:["photos/veste-teddy-portee.jpg","photos/veste-teddy-vert.jpg","photos/veste-teddy-broderie.jpg","photos/veste-teddy-col.jpg","photos/veste-teddy-bas.jpg"]},
   {id:"veste-marron", nouveau:true, nom:"Veste cuir grainé col chemise, marron", cat:"Vestes", univ:"Chic & Pro", prix:15000, tailles:["S", "M", "L", "XL"], photo:"photos/veste-marron.jpg"},
   {id:"pantalon-noir-chaine", nouveau:true, nom:"Pantalon noir évasé, clous et chaîne", cat:"Jeans", univ:"Jeune & Tendance", prix:12000, tailles:["S", "M", "L", "XL"], photo:"photos/pantalon-noir-chaine.jpg", photos:["videos/pantalon-noir-chaine.mp4"]},
   {id:"jean-droit", nom:"Jean droit délavé vintage", cat:"Jeans", univ:"Jeune & Tendance", prix:12000, tailles:["S", "M", "L", "XL"], photo:"photos/jean-droit.jpg", photos:["photos/jean-droit-porte.jpg","photos/look-veste-jean.jpg"]}
@@ -377,6 +377,7 @@ const UNIVERS = [
 ];
 
 let filtre="Tout", courant=null, taille=null;
+let couleur=null;
 let panier=[]; try{panier=JSON.parse(localStorage.getItem("allure-panier")||"[]")}catch(e){}
 const save=()=>{try{localStorage.setItem("allure-panier",JSON.stringify(panier))}catch(e){}};
 function toast(t){const el=$("toast");el.textContent=t;el.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("on"),1800)}
@@ -419,12 +420,12 @@ function renderCart(){
   $("cbN").textContent=$("count").textContent; $("cartBar").classList.toggle("on",panier.length>0);
   let tot=0;
   $("lines").innerHTML=panier.length?panier.map((l,i)=>{const p=byId(l.id); if(!p) return ""; tot+=(p.prix||0)*l.q;
-    return `<div class="line"><div class="mini">${visuel(p)}</div><div><b>${esc(p.nom)}</b><br><small>Taille ${esc(l.t)} · ${F(p.prix)}</small></div>
+    return `<div class="line"><div class="mini">${visuel(p)}</div><div><b>${esc(p.nom)}</b><br><small>Taille ${esc(l.t)}${l.c?" · "+esc(l.c):""} · ${F(p.prix)}</small></div>
     <div class="qty"><button data-q="${i}" data-d="-1" aria-label="Moins">−</button>${l.q}<button data-q="${i}" data-d="1" aria-label="Plus">+</button></div></div>`}).join(""):`<p class="empty">Ton panier est vide pour l'instant.</p>`;
   $("total").textContent=panier.some(l=>byId(l.id)?.prix==null)?(tot?F(tot)+" + prix à confirmer":"À confirmer"):F(tot);
 }
 function openProduct(id){
-  const p=byId(id); if(!p) return; courant=p; taille=p.tailles.length===1?p.tailles[0]:(p.tailles.length?null:"à préciser");
+  const p=byId(id); if(!p) return; courant=p; couleur=null; taille=p.tailles.length===1?p.tailles[0]:(p.tailles.length?null:"à préciser");
   const pics=[p.photo,...(p.photos||[])].filter(Boolean);
   $("sheetP").innerHTML=`<div class="galw">${pics.length>1?`<div class="gal" id="gal">${pics.map((u,i)=>`<div class="img">${/\.mp4$/.test(u)?`<video src="${esc(u)}" poster="${esc(p.photo)}" muted loop playsinline autoplay preload="metadata" aria-label="${esc(p.nom)} (vidéo)"></video><span class="vid">Vidéo</span>`:`<img src="${esc(u)}" alt="${esc(p.nom)} (photo ${i+1})">`}</div>`).join("")}</div><div class="dots">${pics.map((u,i)=>`<button data-g="${i}" aria-label="Photo ${i+1}" aria-pressed="${i===0}"></button>`).join("")}</div>`:`<div class="img">${visuel(p)}</div>`}</div><div class="pad">
     <button class="close" data-close aria-label="Fermer">×</button>
@@ -432,6 +433,7 @@ function openProduct(id){
     <div class="pr">${F(p.prix)}${p.ancien?`<s>${F(p.ancien)}</s>`:""}</div>
     ${p.tailles.length?`<span class="lab">Choisis ta taille</span>`:`<span class="lab">Taille : précise-la sur WhatsApp</span>`}
     <div class="sizes">${p.tailles.map(t=>`<button class="sz" data-t="${esc(t)}" aria-pressed="${t===taille}">${esc(t)}</button>`).join("")}</div>
+    ${p.couleurs?`<span class="lab">Choisis ta couleur</span><div class="sizes">${p.couleurs.map(c=>`<button class="sz cl" data-c="${esc(c.n)}" data-cg="${c.g??""}" aria-pressed="false">${esc(c.n)}</button>`).join("")}</div>`:""}
     <p class="warn" id="warn"></p>
     <div class="acts"><button class="btn b-dark" id="add">Ajouter au panier</button><a class="btn b-wa" id="buy" href="#" target="_blank" rel="noopener">Commander sur WhatsApp</a></div>
     <p class="note">${esc(SHOP.livraison)}. ${esc(SHOP.paiement)}.</p></div>`;
@@ -449,16 +451,17 @@ document.addEventListener("click",e=>{
   const u=t.closest("[data-univ]"); if(u){filtre=u.dataset.univ;renderGrid();$("catalogue").scrollIntoView();return}
   const f=t.closest("[data-f]"); if(f){filtre=f.dataset.f;renderGrid();return}
   if(t.closest("[data-close]")||t.classList.contains("ov")){closeAll();return}
+  const cb=t.closest(".cl"); if(cb){couleur=cb.dataset.c;cb.parentNode.querySelectorAll(".cl").forEach(b=>b.setAttribute("aria-pressed",b===cb));$("warn").textContent="";if(cb.dataset.cg!=="")galGo(+cb.dataset.cg);return}
   const s=t.closest(".sz"); if(s){taille=s.dataset.t;s.parentNode.querySelectorAll(".sz").forEach(b=>b.setAttribute("aria-pressed",b===s));$("warn").textContent="";return}
-  if(t.closest("#add")){ if(!taille){$("warn").textContent="Choisis d'abord ta taille.";return}
-    const l=panier.find(x=>x.id===courant.id&&x.t===taille); l?l.q++:panier.push({id:courant.id,t:taille,q:1});
+  if(t.closest("#add")){ if(!taille){$("warn").textContent="Choisis d'abord ta taille.";return} if(courant.couleurs&&!couleur){$("warn").textContent="Choisis ta couleur.";return}
+    const l=panier.find(x=>x.id===courant.id&&x.t===taille&&(x.c||null)===couleur); l?l.q++:panier.push({id:courant.id,t:taille,c:couleur,q:1});
     save();renderCart();closeAll();toast("Ajouté au panier ✓");return}
-  const b=t.closest("#buy"); if(b){ if(!taille){e.preventDefault();$("warn").textContent="Choisis d'abord ta taille.";return}
-    b.href=waLink(`Bonjour ${SHOP.nom}, je veux commander :\n• ${courant.nom} (taille ${taille}) : ${F(courant.prix)}\nC'est encore disponible ?${courant.prix==null?" Quel est le prix ?":""}`);return}
+  const b=t.closest("#buy"); if(b){ if(!taille){e.preventDefault();$("warn").textContent="Choisis d'abord ta taille.";return} if(courant.couleurs&&!couleur){e.preventDefault();$("warn").textContent="Choisis ta couleur.";return}
+    b.href=waLink(`Bonjour ${SHOP.nom}, je veux commander :\n• ${courant.nom} (taille ${taille}${couleur?", "+couleur:""}) : ${F(courant.prix)}\nC'est encore disponible ?${courant.prix==null?" Quel est le prix ?":""}`);return}
   const q=t.closest("[data-q]"); if(q){const l=panier[+q.dataset.q]; l.q+=+q.dataset.d; if(l.q<1) panier.splice(+q.dataset.q,1); save();renderCart();return}
   if(t.closest("#openCart,#cartBar")){renderCart();$("ovC").classList.add("open");return}
   const sc=t.closest("#sendCart"); if(sc){ if(!panier.length){e.preventDefault();toast("Ton panier est vide");return}
-    let tot=0; const lignes=panier.map(l=>{const p=byId(l.id); if(!p) return ""; tot+=(p.prix||0)*l.q; return `• ${l.q} × ${p.nom} (taille ${l.t}) : ${p.prix==null?F(null):F(p.prix*l.q)}`}).filter(Boolean);
+    let tot=0; const lignes=panier.map(l=>{const p=byId(l.id); if(!p) return ""; tot+=(p.prix||0)*l.q; return `• ${l.q} × ${p.nom} (taille ${l.t}${l.c?", "+l.c:""}) : ${p.prix==null?F(null):F(p.prix*l.q)}`}).filter(Boolean);
     const n=$("cName").value.trim(), w=$("cPlace").value.trim();
     sc.href=waLink(`Bonjour ${SHOP.nom}, voici ma commande :\n${lignes.join("\n")}\nTotal articles : ${$("total").textContent}`+(n?`\nNom : ${n}`:"")+(w?`\nLivraison : ${w}`:""));}
 });
